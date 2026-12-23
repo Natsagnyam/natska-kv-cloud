@@ -118,8 +118,6 @@ Single-process static ring: Moving WalEngine::ring_ off the stack into static st
 
 Persistence & Networking: raft_stub.cpp models quorum math rather than RPC transport; deploy/k8s/statefulset.yaml is a minimal starter manifest (add volumeClaimTemplates, readiness/liveness probes, and pod anti-affinity for production).
 
----
-
 ## Acronyms
 
 | Acronym | Meaning in This Project |
@@ -134,8 +132,6 @@ Persistence & Networking: raft_stub.cpp models quorum math rather than RPC trans
 | **SPSC** | Single-Producer Single-Consumer — lock-free ring queue model with isolated head/tail controls |
 | **SSTable** | Sorted String Table — immutable on-disk segment format in leveled compaction |
 | **WAL** | Write-Ahead Log — durable append-only record log flushed with `fdatasync` before state visibility |
-
----
 
 ## License
 
