@@ -1,0 +1,22 @@
+cmake_minimum_required(VERSION 3.22)
+project(natska_kv_cloud LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+add_compile_options(-O3 -Wall -Wextra -Werror -march=native)
+
+add_library(kv_core
+  src/storage/wal.cpp
+  src/storage/memtable.cpp
+  src/storage/compactor.cpp
+  src/net/raft_stub.cpp
+)
+target_include_directories(kv_core PUBLIC include)
+
+add_executable(kv_node src/main.cpp)
+target_link_libraries(kv_node PRIVATE kv_core pthread)
+
+add_executable(kv_bug_tests tests/bug_fixes_test.cpp)
+target_link_libraries(kv_bug_tests PRIVATE kv_core pthread)
+enable_testing()
+add_test(NAME kv_bug_tests COMMAND kv_bug_tests)

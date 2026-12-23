@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: natska-kv-node
+spec:
+  serviceName: natska-kv-headless
+  replicas: 3
+  selector:
+    matchLabels:
+      app: natska-kv-node
+  template:
+    metadata:
+      labels:
+        app: natska-kv-node
+    spec:
+      containers:
+        - name: kv-node
+          image: ghcr.io/natsagnyam/natska-kv-cloud:latest
+          resources:
+            requests:
+              cpu: "2"
+              memory: "2Gi"
+            limits:
+              cpu: "4"
+              memory: "4Gi"

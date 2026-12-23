@@ -1,0 +1,11 @@
+name: kv-ci
+on: [push, pull_request]
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure & Build
+        run: cmake -S . -B build -Werror && cmake --build build -j
+      - name: Run Invariant Tests
+        run: ctest --test-dir build --output-on-failure

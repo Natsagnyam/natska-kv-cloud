@@ -1,0 +1,45 @@
+# Build directories (CMake / Ninja / Debug / Release)
+build/
+build-*/
+out/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+compile_commands.json
+CTestTestfile.cmake
+Testing/
+
+# Compiled objects, binaries, libraries, and debug artifacts
+*.o
+*.obj
+*.a
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.d
+*.gcno
+*.gcda
+*.gcov
+*.core
+core
+vgcore.*
+
+# WAL segments & local test runtime state
+*.log
+*.wal
+*.sst
+*.db
+data/
+wal-*.log
+
+# Editor / IDE / OS junk
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
