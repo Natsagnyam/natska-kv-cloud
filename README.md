@@ -304,3 +304,14 @@ Release (`-O3 -DNDEBUG -Werror`) test suite status after adding the sharded SPSC
 | `wal_gc_test` | Passed | `0.00` | Rotation & `durable_flushed_seq` watermark GC guards |
 | `sstable_hdd_sim_test` | Passed | `0.03` | Self-contained fallback path fixes `ENOENT` in `ctest` |
 | `sharded_worker_gc_test` | Passed | `0.00` | Static SPSC rings (`alignas(64)`, 124B pad, `& MASK`), backpressure, monotonic GC |
+## Storage & Tail-Latency Failure Mode Matrix (5×5)
+
+Verification matrix mapping private-cloud C++ storage, concurrency, and I/O tail-latency failure modes to deterministic `CTest` targets and benchmark harnesses in `natska-kv-cloud`:
+
+| B | I | N | G | O |
+| :--- | :--- | :--- | :--- | :--- |
+| **False sharing** (`MESI` ping-pong) | **Torn WAL tail** (`CRC32` mismatch) | **P99 ≠ P50** (tail jitter) | **Write amplification** (`WAF > 1`) | **Compaction stall** (L0 backlog) |
+| **`fdatasync` storm** (group commit) | **Tombstone leak** (un-GC'd deletes) | **Stack overflow** (8 MiB ring) | **Lock contention** (mutex hot path) | **Premature WAL GC** (lost flush) |
+| **Page-cache lie** (`O_DIRECT` check) | **Metadata jitter** (`O_TRUNC` / journal) | **FREE: Invariant > Peak MB/s** | **Backpressure** (bounded queues) | **Quorum / split-brain** (`(term, index)`) |
+| **Short write / `EINTR`** (`pwrite` loop) | **Read amplification** (cold block seeks) | **Heap churn** (`malloc` on fast path) | **Silent `NDEBUG` bug** (`assert` drop) | **Clock/queue skew** (`mq-deadline`) |
+| **Segment rotation** (manifest fence) | **Cache-line pad** (`alignas(64)`) | **Watchdog / panic** (kernel telemetry) | **Bitmask wrap** (`& MASK`, no `%`) | **Replay order** (idempotent log) |
