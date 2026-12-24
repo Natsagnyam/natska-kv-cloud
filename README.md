@@ -92,7 +92,7 @@ Build & Test Instructions
 Prerequisites (Ubuntu 24.04 / Linux)
 C++20 compiler (g++ 13+ with -Werror support), cmake, ninja-build (ctest ships with CMake)
 
-Optional for crash/stack forensics: gdb
+- Optional for crash/stack forensics: `gdb`
 
 1. Release Build & Invariant Test Suite (Matches CI)
 Bash
@@ -115,7 +115,9 @@ docker run --rm natska-kv-cloud:local
 Known Limitations & Next Milestones
 Single-process static ring: Moving WalEngine::ring_ off the stack into static storage fixes 8 MiB stack overflows, at the cost of sharing that buffer across WalEngine instances in the same process. For multi-instance isolation without heap allocation, switch to mmap anonymous mappings.
 
-Persistence & Networking: raft_stub.cpp models quorum math rather than RPC transport; deploy/k8s/statefulset.yaml is a minimal starter manifest (add volumeClaimTemplates, readiness/liveness probes, and pod anti-affinity for production).
+
+
+- **Persistence & Networking:** raft_stub.cpp models quorum math rather than RPC transport; deploy/k8s/statefulset.yaml is a minimal starter manifest (add volumeClaimTemplates, readiness/liveness probes, and pod anti-affinity for production).
 
 ## Acronyms
 
