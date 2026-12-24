@@ -370,3 +370,8 @@ Verification matrix mapping private-cloud C++ storage, concurrency, and I/O tail
     "(2026-12-24, generated with Gemini) to map real private-cloud storage/database "
     "failure modes to deterministic C++20 tests and measurements:
 ![Storage_InfraBingoCard](/jpeg/C++Storage_InfraBingoCard(5×5).png)
+## Memory-Ordering Boundary (x86-64 TSO vs. Explicit Atomics)
+
+- **Hardware TSO (single-host hot path):** Experimental blind-sync SPSC ideas rely on x86-64 Total Store Order store ordering, cache-line isolation (`alignas(64)`, 124B padding), static power-of-two `& MASK` rings, and zero hot-path heap allocations.
+- **Explicit atomic ordering (default/verified path):** `natska-kv-cloud` tests use `std::atomic` `acquire`/`release` handoffs (and avoid `atomic_ref` UB on shared ring indices) so compiler reordering and cross-thread visibility remain well-defined under `-O3 -DNDEBUG -Werror` and ThreadSanitizer.
+- **Distributed ordering (separate concern):** Hardware TSO is not a distributed Timestamp Oracle (TSO); cross-node durability and recovery stay anchored to monotonic `seq`, `CRC32` framing, `fdatasync`, and `durable_flushed_seq` GC watermarks.
