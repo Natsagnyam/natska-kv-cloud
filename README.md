@@ -297,10 +297,10 @@ Simulated HDD behavior via a 1 GiB `ext4` loop + `dm-delay` target (`dm-0`, `sst
 
 Release (`-O3 -DNDEBUG -Werror`) test suite status after adding the sharded SPSC flush/compaction worker test and making `sstable_hdd_sim_test` self-contained via `/tmp/natska_sst_0001.bin` (with `SST_SIM_PATH` override):
 
-| Test Target | Status | Notes |
-| :--- | :--- | :--- |
-| `kv_bug_tests` | Passed | Core KV invariants & regression checks |
-| `wal_replay_test` | Passed | `CRC32` framing, torn-tail truncation, monotonic replay |
-| `wal_gc_test` | Passed | Rotation & `durable_flushed_seq` watermark GC guards |
-| `sstable_hdd_sim_test` | Passed | Self-contained fallback path fixes `ENOENT` in `ctest` |
-| `sharded_worker_gc_test` | Passed | Static SPSC rings (`alignas(64)`, 124B pad, `& MASK`), backpressure, monotonic GC |
+| Test Target | Status | Time (sec) | Notes |
+| :--- | :--- | :--- | :--- |
+| `kv_bug_tests` | Passed | `0.00` | Core KV invariants & regression checks |
+| `wal_replay_test` | Passed | `0.08` | `CRC32` framing, torn-tail truncation, monotonic replay |
+| `wal_gc_test` | Passed | `0.00` | Rotation & `durable_flushed_seq` watermark GC guards |
+| `sstable_hdd_sim_test` | Passed | `0.03` | Self-contained fallback path fixes `ENOENT` in `ctest` |
+| `sharded_worker_gc_test` | Passed | `0.00` | Static SPSC rings (`alignas(64)`, 124B pad, `& MASK`), backpressure, monotonic GC |
