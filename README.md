@@ -295,14 +295,14 @@ Simulated HDD behavior via a 1 GiB `ext4` loop + `dm-delay` target (`dm-0`, `sst
 
 ## Summary by Pillar
 
-$$\mathbf{T}_{\text{suite}} = \sum_{i=1}^{3} \mathbf{t}_i = 0.27 + 0.01 + 0.30 = 0.58\text{ s}, \quad \frac{N_{\text{pass}}}{N_{\text{total}}} = \frac{4 + 2 + 3}{9} = 1.0 = 100\%$$
+$$\mathbf{T}_{\text{suite}} = \sum_{i=1}^{3} \mathbf{t}_i = 0.27 + 0.01 + 0.30 = 0.58\text{ s}, \quad \frac{N_{\text{pass}}}{N_{\text{total}}} = \frac{4 + 2 + 3}{9} = 1.0 = 100%\%$$
 
 | Pillar ($i$) | Targets ($n_i$) | Pass Ratio ($p_i / n_i$) | $\sum t_i$ (s) | Share of Wall Time ($\sum t_i / T_{\text{suite}}$) | Verified Targets |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | 1. Core KV & Durability | $4$ | $4/4$ ($100\%$) | $0.27$ | $0.27 / 0.58 \approx 46.6\%$ | `kv_bug_tests` ($0.01$), `wal_replay_test` ($0.12$), `wal_gc_test` ($0.02$), `durability_recovery_test` ($0.12$) |
 | 2. Concurrency & Backpressure | $2$ | $2/2$ ($100\%$) | $0.01$ | $0.01 / 0.58 \approx 1.7\%$ | `sharded_worker_gc_test` ($0.01$), `cache_concurrency_test` ($0.00$) |
 | 3. Storage Physics & Diagnostics | $3$ | $3/3$ ($100\%$) | $0.30$ | $0.30 / 0.58 \approx 51.7\%$ | `sstable_hdd_sim_test` ($0.08$), `storage_physics_tail_test` ($0.20$), `systems_diagnostics_test` ($0.00$) |
-| **Total ($\sum$)** | **$9$** | **$9/9$ ($100\%$)** | **$0.58$** | **$1.00$ ($100\%$)** | Release `-O3 -DNDEBUG -Werror` (`a0581bb..ccab1d8`) |
+| **Total ($\sum$)** | **$9$** | **$9/9$ ($100\%$)** | **$0.58$** | **$1.0\text{ pu}$ ($100\%$)** | Release `-O3 -DNDEBUG -Werror` (`a0581bb..ccab1d8`) |
 
 ## CTest Suite Results
 
