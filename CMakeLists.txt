@@ -26,3 +26,8 @@ add_executable(wal_replay_test tests/wal_replay_test.cpp)
 target_compile_features(wal_replay_test PRIVATE cxx_std_20)
 target_compile_options(wal_replay_test PRIVATE -Wall -Wextra -Werror)
 add_test(NAME wal_replay_test COMMAND wal_replay_test)
+
+add_executable(wal_gc_test tests/wal_gc_test.cpp)
+target_compile_features(wal_gc_test PRIVATE cxx_std_20)
+target_compile_options(wal_gc_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME wal_gc_test COMMAND wal_gc_test)
