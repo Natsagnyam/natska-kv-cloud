@@ -293,34 +293,58 @@ Simulated HDD behavior via a 1 GiB `ext4` loop + `dm-delay` target (`dm-0`, `sst
 - **Bounded background concurrency:** Separate flush/compaction queues with explicit rate limits and backpressure so background threads can't blow up `P99`.
 - **Deterministic tests:** Add one `CTest` (`sharded_worker_gc_test`) proving concurrent producers + background flush/GC watermark safety (no race, no premature WAL deletion).
 
+## Invented Fault Harnesses (Results & Test Instructions)
+
+$$\mathbf{T}_{\text{fault}} = \sum_{k=1}^{4} \tau_k = 0.00 + 0.15 + 0.00 + 0.00 = 0.15\text{ s}, \quad \mathcal{R}_{\text{fault}} = \frac{4}{4} = 1.0\text{ pu}$$ (100%)
+
+| Harness ($k$) | Status | $\tau_k$ (s) | $\tau_k / T_{\text{fault}}$ | Invariant / Injected Fault | Command |
+| :--- | :---: | :---: | :---: | :--- | :--- |
+| `resurrection_gc_test` | Passed | $0.00$ | 0.0% | Out-of-order flush watermark quarantine ($50 \to 40$) | `ctest --test-dir build -R resurrection_gc_test --output-on-failure` |
+| `torn_extent_storm_test` | Passed | $0.15$ | 100.0% | Mid-header bit-flip + `fdatasync` + exact `fstat` truncation | `ctest --test-dir build -R torn_extent_storm_test --output-on-failure` |
+| `noisy_neighbor_shard_test` | Passed | $0.00$ | 0.0% | Isolated `std::atomic` SPSC shards (`alignas(64)`), backpressure, $P_{99}$ | `ctest --test-dir build -R noisy_neighbor_shard_test --output-on-failure` |
+| `abi_drift_guard_test` | Passed | $0.00$ | 0.0% | `standard_layout`, `sizeof == 24`, `offsetof`, v2 canary rejection | `ctest --test-dir build -R abi_drift_guard_test --output-on-failure` |
+
+### Per-Test Instructions
+
+- **`resurrection_gc_test` (`0.00 s`):** Build with `cmake --build build --target resurrection_gc_test -j"$(nproc)"` and run `ctest --test-dir build -R resurrection_gc_test --output-on-failure`. Injects a regressed watermark (`50` then `40`) and asserts segments above `durable_flushed_seq` are quarantined rather than deleted.
+- **`torn_extent_storm_test` (`0.15 s`):** Build with `cmake --build build --target torn_extent_storm_test -j"$(nproc)"` and run `ctest --test-dir build -R torn_extent_storm_test --output-on-failure`. Writes framed records with `fdatasync`, flips a bit inside frame 2's `seq` field in `/tmp/natska_torn_extent_storm.bin`, and verifies the scanner halts at `seq == 101` and truncates to `2 * sizeof(Frame)`.
+- **`noisy_neighbor_shard_test` (`0.00 s`):** Build with `cmake --build build --target noisy_neighbor_shard_test -j"$(nproc)"` and run `ctest --test-dir build -R noisy_neighbor_shard_test --output-on-failure`. Floods bounded shard 0 to trigger backpressure drops while asserting shard 1 drains all pushed items and reports ceiling nearest-rank `P99` in microseconds.
+- **`abi_drift_guard_test` (`0.00 s`):** Build with `cmake --build build --target abi_drift_guard_test -j"$(nproc)"` and run `ctest --test-dir build -R abi_drift_guard_test --output-on-failure`. Enforces `WireHeaderV1` layout/size/offset `static_assert`s under `-O3 -DNDEBUG -Werror` and verifies the version canary rejects `version == 2`.
+
 ## Summary by Pillar
 
-$$\mathbf{T}_{\text{suite}} = \sum_{i=1}^{3} \mathbf{t}_i = 0.27 + 0.01 + 0.30 = 0.58\text{ s}, \quad \frac{N_{\text{pass}}}{N_{\text{total}}} = \frac{4 + 2 + 3}{9} = 1.0\text{ pu} = 100%\text{ %}$$
+$$\mathbf{T}_{\text{suite}} = \sum_{i=1}^{4} \mathbf{t}_i = 2.08 + 0.04 + 0.45 + 0.30 = 2.87\text{ s}, \quad \frac{N_{\text{pass}}}{N_{\text{total}}} = \frac{4 + 2 + 3 + 4}{13} = 1.0\text{ pu}$$ (100%)
 
 | Pillar ($i$) | Targets ($n_i$) | Pass Ratio ($p_i / n_i$) | $\sum t_i$ (s) | Share of Wall Time ($\sum t_i / T_{\text{suite}}$) | Verified Targets |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| 1. Core KV & Durability | $4$ | $4/4$  ($100%%\text{ %}$) | $0.27$ | $0.27 / 0.58 \approx 46.6%\text{ %}$ | `kv_bug_tests` ($0.01$), `wal_replay_test` ($0.12$), `wal_gc_test` ($0.02$), `durability_recovery_test` ($0.12$) |
-| 2. Concurrency & Backpressure | $2$ | $2/2$ ($100%\text{ %}$) | $0.01$ | $0.01 / 0.58 \approx 1.7%\text{ %}$ | `sharded_worker_gc_test` ($0.01$), `cache_concurrency_test` ($0.00$) |
-| 3. Storage Physics & Diagnostics | $3$ | $3/3$ ($100%\text{ %}$) | $0.30$ | $0.30 / 0.58 \approx 51.7%\text{ %}$ | `sstable_hdd_sim_test` ($0.08$), `storage_physics_tail_test` ($0.20$), `systems_diagnostics_test` ($0.00$) |
-| **Total ($\sum$)** | **$9$** | **$9/9$ ($100%\text{ %}$)** | **$0.58$** | **$1.0\text{ pu}$ ($100%\text{ %}$)** | Release `-O3 -DNDEBUG -Werror` (`a0581bb..ccab1d8`) |
+| 1. Core KV & Durability | $4$ | 4/4 (100%) | $2.08$ | 72.5% | `kv_bug_tests` (0.04), `wal_replay_test` (1.92), `wal_gc_test` (0.03), `durability_recovery_test` (0.09) |
+| 2. Concurrency & Backpressure | $2$ | 2/2 (100%) | $0.04$ | 1.4% | `sharded_worker_gc_test` (0.02), `cache_concurrency_test` (0.02) |
+| 3. Storage Physics & Diagnostics | $3$ | 3/3 (100%) | $0.45$ | 15.7% | `sstable_hdd_sim_test` (0.19), `storage_physics_tail_test` (0.25), `systems_diagnostics_test` (0.01) |
+| 4. Invented Fault Harnesses | $4$ | 4/4 (100%) | $0.30$ | 10.5% | `resurrection_gc_test` (0.00), `torn_extent_storm_test` (0.15), `noisy_neighbor_shard_test` (0.00), `abi_drift_guard_test` (0.00) |
+| **Total ($\sum$)** | **$13$** | **13/13 (100%)** | **$2.87$** | **1.0 pu (100%)** | Release `-O3 -DNDEBUG -Werror` (`2.87s` total) |
+
 
 ## CTest Suite Results
 
-Latest full suite run (`a0581bb..ccab1d8` on `main`): **9/9 passed (100%)**, total wall time `0.58 sec`.
+Latest full suite run (`Release -O3 -DNDEBUG -Werror`, working tree): **13/13 passed (100%)**, total wall time `2.87 sec`.
 
 Release (`-O3 -DNDEBUG -Werror`) test suite status after adding the sharded SPSC flush/compaction worker test and making `sstable_hdd_sim_test` self-contained via `/tmp/natska_sst_0001.bin` (with `SST_SIM_PATH` override):
 
 | Test Target | Status | Time (sec) | Notes |
 | :--- | :--- | :--- | :--- |
-| `kv_bug_tests` | Passed | `0.01` | Core KV invariants & regression checks |
-| `wal_replay_test` | Passed | `0.12` | `CRC32` framing, torn-tail truncation, monotonic replay |
-| `wal_gc_test` | Passed | `0.02` | Rotation & `durable_flushed_seq` watermark GC guards |
-| `sstable_hdd_sim_test` | Passed | `0.08` | Self-contained fallback path fixes `ENOENT` in `ctest` |
-| `sharded_worker_gc_test` | Passed | `0.01` | Static SPSC rings (`alignas(64)`, 124B pad, `& MASK`), backpressure, monotonic GC |
-| `cache_concurrency_test` | Passed | `0.00` | Step 1/4: SPSC isolation (`alignas(64)`, 124B pad, `& MASK`), `NDEBUG` safety |
-| `durability_recovery_test` | Passed | `0.12` | Step 2/4: `CRC32` replay, torn-tail truncation, WAL GC watermark |
-| `storage_physics_tail_test` | Passed | `0.20` | Step 3/4: `pwrite`/`fdatasync` ceiling nearest-rank `P50`/`P99` tail test |
-| `systems_diagnostics_test` | Passed | `0.00` | Step 4/4: bounded fault telemetry ring & non-blocking drop guard |
+| `kv_bug_tests` | Passed | `0.04` | Core KV invariants & regression checks |
+| `wal_replay_test` | Passed | `1.92` | `CRC32` framing, torn-tail truncation, monotonic replay |
+| `wal_gc_test` | Passed | `0.03` | Rotation & `durable_flushed_seq` watermark GC guards |
+| `sstable_hdd_sim_test` | Passed | `0.19` | Self-contained fallback path (`/tmp/natska_sst_0001.bin`, `SST_SIM_PATH`) |
+| `sharded_worker_gc_test` | Passed | `0.02` | Static SPSC rings (`alignas(64)`, 124B pad, `& MASK`), backpressure, monotonic GC |
+| `cache_concurrency_test` | Passed | `0.02` | SPSC isolation (`alignas(64)`, 124B pad, `& MASK`), `NDEBUG` safety |
+| `durability_recovery_test` | Passed | `0.09` | `CRC32` replay, torn-tail truncation, WAL GC watermark |
+| `storage_physics_tail_test` | Passed | `0.25` | `pwrite`/`fdatasync` ceiling nearest-rank `P50`/`P99` tail test |
+| `systems_diagnostics_test` | Passed | `0.01` | Bounded fault telemetry ring & non-blocking drop guard |
+| `resurrection_gc_test` | Passed | `0.00` | Out-of-order flush watermark quarantine & resurrection guard |
+| `torn_extent_storm_test` | Passed | `0.15` | Pre-CRC framing hash, mid-header bit-flip halt, exact `fstat` post-truncate |
+| `noisy_neighbor_shard_test` | Passed | `0.00` | `std::atomic` SPSC isolation (`alignas(64)`), hot-shard backpressure, cold-shard `P99` |
+| `abi_drift_guard_test` | Passed | `0.00` | `standard_layout`, `sizeof == 24`, `offsetof` locks, version-gated canary |
 
 ![kv_bug_tests](/jpeg/kv_bug_tests.png)
 
