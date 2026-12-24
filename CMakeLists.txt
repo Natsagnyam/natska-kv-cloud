@@ -58,3 +58,8 @@ add_executable(storage_physics_tail_test tests/storage_physics_tail_test.cpp)
 target_compile_features(storage_physics_tail_test PRIVATE cxx_std_20)
 target_compile_options(storage_physics_tail_test PRIVATE -Wall -Wextra -Werror)
 add_test(NAME storage_physics_tail_test COMMAND storage_physics_tail_test)
+
+add_executable(systems_diagnostics_test tests/systems_diagnostics_test.cpp)
+target_compile_features(systems_diagnostics_test PRIVATE cxx_std_20)
+target_compile_options(systems_diagnostics_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME systems_diagnostics_test COMMAND systems_diagnostics_test)
