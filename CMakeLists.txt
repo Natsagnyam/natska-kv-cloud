@@ -53,3 +53,8 @@ add_executable(durability_recovery_test tests/durability_recovery_test.cpp)
 target_compile_features(durability_recovery_test PRIVATE cxx_std_20)
 target_compile_options(durability_recovery_test PRIVATE -Wall -Wextra -Werror)
 add_test(NAME durability_recovery_test COMMAND durability_recovery_test)
+
+add_executable(storage_physics_tail_test tests/storage_physics_tail_test.cpp)
+target_compile_features(storage_physics_tail_test PRIVATE cxx_std_20)
+target_compile_options(storage_physics_tail_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME storage_physics_tail_test COMMAND storage_physics_tail_test)
