@@ -307,7 +307,9 @@ Pass rate: **100%** (4/4)
 | `torn_extent_storm_test` | Passed | $0.15$ | 100.0% | Mid-header bit-flip + `fdatasync` + exact `fstat` truncation | `ctest --test-dir build -R torn_extent_storm_test --output-on-failure` |
 | `noisy_neighbor_shard_test` | Passed | $0.00$ | 0.0% | Isolated `std::atomic` SPSC shards (`alignas(64)`), backpressure, $P_{99}$ | `ctest --test-dir build -R noisy_neighbor_shard_test --output-on-failure` |
 | `abi_drift_guard_test` | Passed | $0.00$ | 0.0% | `standard_layout`, `sizeof == 24`, `offsetof`, v2 canary rejection | `ctest --test-dir build -R abi_drift_guard_test --output-on-failure` |
+
 ![Invented_Faults](/jpeg/Invented_Faults.png)
+
 ### Per-Test Instructions
 
 - **`resurrection_gc_test` (`0.00 s`):** Build with `cmake --build build --target resurrection_gc_test -j"$(nproc)"` and run `ctest --test-dir build -R resurrection_gc_test --output-on-failure`. Injects a regressed watermark (`50` then `40`) and asserts segments above `durable_flushed_seq` are quarantined rather than deleted.
