@@ -74,7 +74,6 @@ $$\text{Rotate} \iff W \ge L \implies \text{id} \leftarrow \text{id} + 1,\; W \l
 
 ## Repository Layout
 
-```text
 natska-kv-cloud/
 ├── CMakeLists.txt
 ├── Dockerfile
@@ -136,3 +135,86 @@ Persistence & Networking: raft_stub.cpp models quorum math rather than RPC trans
 ## License
 
 MIT License — see [LICENSE](LICENSE).
+
+## Write-Ahead Log (WAL) & Crash Recovery
+
+`natska-kv-cloud` uses an append-only Write-Ahead Log (WAL) to record every **write operation** (`PUT` or **tombstone** `DELETE`) before applying it to the in-memory `MemTable`. This keeps writes sequential on disk and gives local crash recovery a deterministic replay trail without flushing the entire keyspace on every request.
+![WAL_replay_and_recovery_timeline](/jpeg/WAL_replay_and_recovery_timeline.jpeg)
+![WAL_records_mutations_before_SSTable_flush](/jpeg/WAL_records_mutations_before_SSTable_flush.png)
+
+### Change Record Format
+
+Each **change record** appended to a WAL segment contains:
+
+* **Operation tag:** `PUT` (insert/overwrite) or `DELETE` (tombstone marker).
+* **Ordering metadata:** Monotonic sequence number or `(term, index)` for idempotent replay order.
+* **Payload:** Key bytes and either value bytes (`PUT`) or a tombstone flag (`DELETE`).
+* **Integrity trailer:** `CRC32` checksum covering the header and payload to detect torn writes or bit-rot.
+
+### Write Path & Segment Rotation
+
+1. Append the **change record** to the active WAL segment and enforce durability with `fdatasync` (or configured group-commit policy).
+2. Apply the **write operation** to the `MemTable` in RAM.
+3. Once the `MemTable` reaches its size threshold, flush a sorted, immutable `SSTable`, rotate to a new WAL segment, and retire older segments once all their records are safely persisted and checkpointed.
+
+### Crash Recovery & Failure Scope
+
+On startup, `kv_node` loads existing `SSTable` files and replays **change records** from retained WAL segments in sequence / `(term, index)` order:
+
+* **Torn tail truncation:** If a power loss leaves a partial or `CRC32`-failing **change record** at the tail of the active segment, recovery truncates back to the last verified record boundary rather than replaying half-written state.
+* **Local RAM / crash recovery:** Rebuilds un-flushed **write operations** from valid WAL segments on top of persisted `SSTable` files.
+* **Full disk wipe or site loss:** A WAL alone does not hold the complete historical dataset after rotation and compaction. Rebuild wiped nodes from peer replicas under strict-majority quorum/snapshot transfer, or restore from an off-node snapshot and replay archived WAL segments for point-in-time recovery.
+
+## Write-Ahead Log (WAL) & Crash Recovery
+
+`natska-kv-cloud` uses an append-only Write-Ahead Log (WAL) to record every **write operation** (`PUT` or **tombstone** `DELETE`) before applying it to the in-memory `MemTable`. This keeps writes sequential on disk and gives local crash recovery a deterministic replay trail without flushing the entire keyspace on every request.
+
+### Change Record Format
+
+Each **change record** appended to a WAL segment contains:
+
+* **Operation tag:** `PUT` (insert/overwrite) or `DELETE` (tombstone marker).
+* **Ordering metadata:** Monotonic sequence number or `(term, index)` for idempotent replay order.
+* **Payload:** Key bytes and either value bytes (`PUT`) or a tombstone flag (`DELETE`).
+* **Integrity trailer:** `CRC32` checksum covering the header and payload to detect torn writes or bit-rot.
+
+### Write Path & Segment Rotation
+
+1. Append the **change record** to the active WAL segment and enforce durability with `fdatasync` (or configured group-commit policy).
+2. Apply the **write operation** to the `MemTable` in RAM.
+3. Once the `MemTable` reaches its size threshold, flush a sorted, immutable `SSTable`, rotate to a new WAL segment, and retire older segments once all their records are safely persisted and checkpointed.
+
+### Crash Recovery & Failure Scope
+
+On startup, `kv_node` loads existing `SSTable` files and replays **change records** from retained WAL segments in sequence / `(term, index)` order:
+
+* **Torn tail truncation:** If a power loss leaves a partial or `CRC32`-failing **change record** at the tail of the active segment, recovery truncates back to the last verified record boundary rather than replaying half-written state.
+* **Local RAM / crash recovery:** Rebuilds un-flushed **write operations** from valid WAL segments on top of persisted `SSTable` files.
+* **Full disk wipe or site loss:** A WAL alone does not hold the complete historical dataset after rotation and compaction. Rebuild wiped nodes from peer replicas under strict-majority quorum/snapshot transfer, or restore from an off-node snapshot and replay archived WAL segments for point-in-time recovery.
+
+## Write-Ahead Log (WAL) & Crash Recovery
+
+`natska-kv-cloud` uses an append-only Write-Ahead Log (WAL) to record every **write operation** (`PUT` or **tombstone** `DELETE`) before applying it to the in-memory `MemTable`. This keeps writes sequential on disk and gives local crash recovery a deterministic replay trail without flushing the entire keyspace on every request.
+
+### Change Record Format
+
+Each **change record** appended to a WAL segment contains:
+
+* **Operation tag:** `PUT` (insert/overwrite) or `DELETE` (tombstone marker).
+* **Ordering metadata:** Monotonic sequence number or `(term, index)` for idempotent replay order.
+* **Payload:** Key bytes and either value bytes (`PUT`) or a tombstone flag (`DELETE`).
+* **Integrity trailer:** `CRC32` checksum covering the header and payload to detect torn writes or bit-rot.
+
+### Write Path & Segment Rotation
+
+1. Append the **change record** to the active WAL segment and enforce durability with `fdatasync` (or configured group-commit policy).
+2. Apply the **write operation** to the `MemTable` in RAM.
+3. Once the `MemTable` reaches its size threshold, flush a sorted, immutable `SSTable`, rotate to a new WAL segment, and retire older segments once all their records are safely persisted and checkpointed.
+
+### Crash Recovery & Failure Scope
+
+On startup, `kv_node` loads existing `SSTable` files and replays **change records** from retained WAL segments in sequence / `(term, index)` order:
+
+* **Torn tail truncation:** If a power loss leaves a partial or `CRC32`-failing **change record** at the tail of the active segment, recovery truncates back to the last verified record boundary rather than replaying half-written state.
+* **Local RAM / crash recovery:** Rebuilds un-flushed **write operations** from valid WAL segments on top of persisted `SSTable` files.
+* **Full disk wipe or site loss:** A WAL alone does not hold the complete historical dataset after rotation and compaction. Rebuild wiped nodes from peer replicas under strict-majority quorum/snapshot transfer, or restore from an off-node snapshot and replay archived WAL segments for point-in-time recovery.
