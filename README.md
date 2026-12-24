@@ -307,6 +307,7 @@ Release (`-O3 -DNDEBUG -Werror`) test suite status after adding the sharded SPSC
 | `cache_concurrency_test` | Passed | `0.03` | Step 1/4: SPSC isolation (`alignas(64)`, 124B pad, `& MASK`), `NDEBUG` safety |
 | `durability_recovery_test` | Passed | `0.18` | Step 2/4: `CRC32` replay, torn-tail truncation, WAL GC watermark (`e2a8cbd`) |
 | `storage_physics_tail_test` | Passed | `0.19` | Step 3/4: `pwrite`/`fdatasync` ceiling nearest-rank `P50`/`P99` tail test |
+| `systems_diagnostics_test` | Passed | `0.00` | Step 4/4: bounded fault telemetry ring & non-blocking drop guard |
 | `cache_concurrency_test` | Passed | `0.03` | Step 1/4: SPSC isolation (`alignas(64)`, 124B pad, `& MASK`), `NDEBUG` safety |
 | `durability_recovery_test` | Passed | `0.18` | Step 2/4: `CRC32` replay, torn-tail truncation, WAL GC watermark (`e2a8cbd`) |
 ## Storage & Tail-Latency Failure Mode Matrix (5×5)
