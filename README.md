@@ -218,3 +218,21 @@ On startup, `kv_node` loads existing `SSTable` files and replays **change record
 * **Torn tail truncation:** If a power loss leaves a partial or `CRC32`-failing **change record** at the tail of the active segment, recovery truncates back to the last verified record boundary rather than replaying half-written state.
 * **Local RAM / crash recovery:** Rebuilds un-flushed **write operations** from valid WAL segments on top of persisted `SSTable` files.
 * **Full disk wipe or site loss:** A WAL alone does not hold the complete historical dataset after rotation and compaction. Rebuild wiped nodes from peer replicas under strict-majority quorum/snapshot transfer, or restore from an off-node snapshot and replay archived WAL segments for point-in-time recovery.
+
+## SSTable HDD Simulation Results
+
+Simulated HDD behavior via a 1 GiB `ext4` loop + `dm-delay` target (`dm-0`, `sstable_hdd_sim`, `rotational=1`) compared against `/home/natska/natska-kv-cloud/build` on `/dev/sda2` (`ext4`, `mq-deadline`, `nr_requests=64`), measured with `./HDD_sim_test.sh` using **ceiling nearest-rank** `P50`/`P99` indexing and `Release` (`-O3 -DNDEBUG -Werror`) builds.
+
+### Ceiling Nearest-Rank Runs (`tests/sstable_hdd_sim_test.cpp`)
+
+| Run | Target | Flush min / avg / max (µs) | Read min / avg / max (µs) | Read P50 (µs) | Read P99 (µs) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `n=20` | `dm-0` (`sstable_hdd_sim`) | `111043 / 124574.8 / 161506` | `7337 / 8083.9 / 8905` | `7939` (10/20) | `8905` (20/20) |
+| `n=20` | `sda2-ext4` | `30550 / 41580.8 / 49249` | `73 / 1909.8 / 18386` | `79` (10/20) | `18386` (20/20) |
+| `n=30` | `dm-0` (`sstable_hdd_sim`) | `109124 / 133735.5 / 517250` | `7382 / 8259.3 / 9365` | `8570` (15/30) | `9365` (30/30) |
+| `n=30` | `sda2-ext4` | `31618 / 40377.0 / 48869` | `67 / 1087.2 / 15992` | `70` (15/30) | `15992` (30/30) |
+
+### Key Takeaways & Test Status
+
+* **Median vs. tail:** `sda2-ext4` leads at `P50` (`70–79 µs` vs. `7,939–8,570 µs`), but repeated `O_TRUNC` + `fdatasync` runs still produce `15.9–18.4 ms` `P99` read spikes on `sda2-ext4` and a `517.2 ms` flush max on `dm-0`.
+* **CTest suite:** `kv_bug_tests`, `wal_replay_test`, and `wal_gc_test` all pass (`100% tests passed, 0 tests failed out of 3`).
