@@ -295,22 +295,23 @@ Simulated HDD behavior via a 1 GiB `ext4` loop + `dm-delay` target (`dm-0`, `sst
 
 ## CTest Suite Results
 
+Latest full suite run (`a0581bb..ccab1d8` on `main`): **9/9 passed (100%)**, total wall time `0.58 sec`.
+
 Release (`-O3 -DNDEBUG -Werror`) test suite status after adding the sharded SPSC flush/compaction worker test and making `sstable_hdd_sim_test` self-contained via `/tmp/natska_sst_0001.bin` (with `SST_SIM_PATH` override):
 
 | Test Target | Status | Time (sec) | Notes |
 | :--- | :--- | :--- | :--- |
-| `kv_bug_tests` | Passed | `0.00` | Core KV invariants & regression checks |
-| `wal_replay_test` | Passed | `0.08` | `CRC32` framing, torn-tail truncation, monotonic replay |
-| `wal_gc_test` | Passed | `0.00` | Rotation & `durable_flushed_seq` watermark GC guards |
-| `sstable_hdd_sim_test` | Passed | `0.03` | Self-contained fallback path fixes `ENOENT` in `ctest` |
-| `sharded_worker_gc_test` | Passed | `0.00` | Static SPSC rings (`alignas(64)`, 124B pad, `& MASK`), backpressure, monotonic GC |
-| `cache_concurrency_test` | Passed | `0.03` | Step 1/4: SPSC isolation (`alignas(64)`, 124B pad, `& MASK`), `NDEBUG` safety |
-| `durability_recovery_test` | Passed | `0.18` | Step 2/4: `CRC32` replay, torn-tail truncation, WAL GC watermark (`e2a8cbd`) |
-| `storage_physics_tail_test` | Passed | `0.19` | Step 3/4: `pwrite`/`fdatasync` ceiling nearest-rank `P50`/`P99` tail test |
+| `kv_bug_tests` | Passed | `0.01` | Core KV invariants & regression checks |
+| `wal_replay_test` | Passed | `0.12` | `CRC32` framing, torn-tail truncation, monotonic replay |
+| `wal_gc_test` | Passed | `0.02` | Rotation & `durable_flushed_seq` watermark GC guards |
+| `sstable_hdd_sim_test` | Passed | `0.08` | Self-contained fallback path fixes `ENOENT` in `ctest` |
+| `sharded_worker_gc_test` | Passed | `0.01` | Static SPSC rings (`alignas(64)`, 124B pad, `& MASK`), backpressure, monotonic GC |
+| `cache_concurrency_test` | Passed | `0.00` | Step 1/4: SPSC isolation (`alignas(64)`, 124B pad, `& MASK`), `NDEBUG` safety |
+| `durability_recovery_test` | Passed | `0.12` | Step 2/4: `CRC32` replay, torn-tail truncation, WAL GC watermark |
+| `storage_physics_tail_test` | Passed | `0.20` | Step 3/4: `pwrite`/`fdatasync` ceiling nearest-rank `P50`/`P99` tail test |
 | `systems_diagnostics_test` | Passed | `0.00` | Step 4/4: bounded fault telemetry ring & non-blocking drop guard |
-| `cache_concurrency_test` | Passed | `0.03` | Step 1/4: SPSC isolation (`alignas(64)`, 124B pad, `& MASK`), `NDEBUG` safety |
-| `durability_recovery_test` | Passed | `0.18` | Step 2/4: `CRC32` replay, torn-tail truncation, WAL GC watermark (`e2a8cbd`) |
-## Storage & Tail-Latency Failure Mode Matrix (5×5)
+
+![kv_bug_tests](/jpeg/kv_bug_tests.png)
 
 Verification matrix mapping private-cloud C++ storage, concurrency, and I/O tail-latency failure modes to deterministic `CTest` targets and benchmark harnesses in `natska-kv-cloud`:
 
