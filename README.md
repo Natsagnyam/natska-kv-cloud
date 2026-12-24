@@ -315,3 +315,9 @@ Verification matrix mapping private-cloud C++ storage, concurrency, and I/O tail
 | **Page-cache lie** (`O_DIRECT` check) | **Metadata jitter** (`O_TRUNC` / journal) | **FREE: Invariant > Peak MB/s** | **Backpressure** (bounded queues) | **Quorum / split-brain** (`(term, index)`) |
 | **Short write / `EINTR`** (`pwrite` loop) | **Read amplification** (cold block seeks) | **Heap churn** (`malloc` on fast path) | **Silent `NDEBUG` bug** (`assert` drop) | **Clock/queue skew** (`mq-deadline`) |
 | **Segment rotation** (manifest fence) | **Cache-line pad** (`alignas(64)`) | **Watchdog / panic** (kernel telemetry) | **Bitmask wrap** (`& MASK`, no `%`) | **Replay order** (idempotent log) |
+
+## C++ Storage & Infra Bingo Card (5×5)\n\n"
+    "Custom bottleneck and tail-latency checklist created for `natska-kv-cloud` "
+    "(2026-12-24, generated with Gemini) to map real private-cloud storage/database "
+    "failure modes to deterministic C++20 tests and measurements:
+![Storage_InfraBingoCard](/jpeg/C++Storage_InfraBingoCard(5×5).png)
