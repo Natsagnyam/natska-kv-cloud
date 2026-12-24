@@ -74,9 +74,11 @@ $$\text{Rotate} \iff W \ge L \implies \text{id} \leftarrow \text{id} + 1,\; W \l
 
 ## Repository Layout
 
+```text
 natska-kv-cloud/
 ├── CMakeLists.txt
 ├── Dockerfile
+├── HDD_sim_test.sh
 ├── include/kv/engine.hpp
 ├── src/
 │   ├── main.cpp
@@ -85,11 +87,57 @@ natska-kv-cloud/
 │       ├── compactor.cpp
 │       ├── memtable.cpp
 │       └── wal.cpp
-├── tests/bug_fixes_test.cpp
+├── tests/
+│   ├── bug_fixes_test.cpp
+│   ├── wal_replay_test.cpp
+│   ├── wal_gc_test.cpp
+│   └── sstable_hdd_sim_test.cpp
 ├── deploy/k8s/statefulset.yaml
 └── .github/workflows/ci.yml
-Build & Test Instructions
-Prerequisites (Ubuntu 24.04 / Linux)
+```
+
+## Build & Test Instructions
+
+### Prerequisites
+
+- Ubuntu 24.04 / Linux, C++20 compiler (`g++ 13+` with `-Werror`), `cmake`, `ninja-build` (`ctest` ships with CMake).
+- Optional for crash/stack forensics: `gdb`.
+
+### 1. Release Build & Invariant Test Suite (Matches CI)
+
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+ctest --test-dir build --output-on-failure
+```
+
+### 2. Run the Node Smoke Binary
+
+```bash
+./build/kv_node
+```
+
+### 3. Debug Build & Stack/Backtrace Verification
+
+```bash
+cmake -S . -B build-dbg -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build-dbg -j
+gdb -batch -ex "run" -ex "bt" ./build-dbg/kv_bug_tests
+ulimit -s
+```
+
+### 4. Container Build (Docker)
+
+```bash
+docker build -t natska-kv-cloud:local .
+docker run --rm natska-kv-cloud:local
+```
+
+## Known Limitations & Next Milestones
+
+- **Single-process static ring:** Moving `WalEngine::ring_` off the stack into static storage fixes 8 MiB stack overflows, at the cost of sharing that buffer across `WalEngine` instances in the same process. For multi-instance isolation without heap allocation, switch to `mmap` anonymous mappings.
+- **Persistence & Networking:** `raft_stub.cpp` models quorum math rather than RPC transport; `deploy/k8s/statefulset.yaml` is a minimal starter manifest (add `volumeClaimTemplates`, readiness/liveness probes, and pod anti-affinity for production).
+ (Ubuntu 24.04 / Linux)
 C++20 compiler (g++ 13+ with -Werror support), cmake, ninja-build (ctest ships with CMake)
 
 - Optional for crash/stack forensics: `gdb`
