@@ -48,3 +48,8 @@ target_compile_features(cache_concurrency_test PRIVATE cxx_std_20)
 target_compile_options(cache_concurrency_test PRIVATE -Wall -Wextra -Werror -pthread)
 target_link_libraries(cache_concurrency_test PRIVATE pthread)
 add_test(NAME cache_concurrency_test COMMAND cache_concurrency_test)
+
+add_executable(durability_recovery_test tests/durability_recovery_test.cpp)
+target_compile_features(durability_recovery_test PRIVATE cxx_std_20)
+target_compile_options(durability_recovery_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME durability_recovery_test COMMAND durability_recovery_test)
