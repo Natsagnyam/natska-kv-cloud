@@ -295,7 +295,11 @@ Simulated HDD behavior via a 1 GiB `ext4` loop + `dm-delay` target (`dm-0`, `sst
 
 ## Invented Fault Harnesses (Results & Test Instructions)
 
-$$\mathbf{T}_{\text{fault}} = \sum_{k=1}^{4} \tau_k = 0.00 + 0.15 + 0.00 + 0.00 = 0.15\text{ s}, \quad \mathcal{R}_{\text{fault}} = \frac{4}{4} = 1.0\text{ pu}$$ (100%)
+$$
+\mathbf{T}_{\text{fault}} = \sum_{k=1}^{4} \tau_k = 0.00 + 0.15 + 0.00 + 0.00 = 0.15\text{ s}, \quad \mathcal{R}_{\text{fault}} = \frac{4}{4} = 1.0\text{ pu}
+$$
+
+Pass rate: **100%** (4/4)
 
 | Harness ($k$) | Status | $\tau_k$ (s) | $\tau_k / T_{\text{fault}}$ | Invariant / Injected Fault | Command |
 | :--- | :---: | :---: | :---: | :--- | :--- |
@@ -303,7 +307,7 @@ $$\mathbf{T}_{\text{fault}} = \sum_{k=1}^{4} \tau_k = 0.00 + 0.15 + 0.00 + 0.00 
 | `torn_extent_storm_test` | Passed | $0.15$ | 100.0% | Mid-header bit-flip + `fdatasync` + exact `fstat` truncation | `ctest --test-dir build -R torn_extent_storm_test --output-on-failure` |
 | `noisy_neighbor_shard_test` | Passed | $0.00$ | 0.0% | Isolated `std::atomic` SPSC shards (`alignas(64)`), backpressure, $P_{99}$ | `ctest --test-dir build -R noisy_neighbor_shard_test --output-on-failure` |
 | `abi_drift_guard_test` | Passed | $0.00$ | 0.0% | `standard_layout`, `sizeof == 24`, `offsetof`, v2 canary rejection | `ctest --test-dir build -R abi_drift_guard_test --output-on-failure` |
-
+![Invented_Faults](/jpeg/Invented_Faults.png)
 ### Per-Test Instructions
 
 - **`resurrection_gc_test` (`0.00 s`):** Build with `cmake --build build --target resurrection_gc_test -j"$(nproc)"` and run `ctest --test-dir build -R resurrection_gc_test --output-on-failure`. Injects a regressed watermark (`50` then `40`) and asserts segments above `durable_flushed_seq` are quarantined rather than deleted.
