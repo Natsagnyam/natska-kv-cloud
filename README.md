@@ -286,3 +286,21 @@ Simulated HDD behavior via a 1 GiB `ext4` loop + `dm-delay` target (`dm-0`, `sst
 
 * **Median vs. tail:** `sda2-ext4` leads at `P50` (`70–79 µs` vs. `7,939–8,570 µs`), but repeated `O_TRUNC` + `fdatasync` runs still produce `15.9–18.4 ms` `P99` read spikes on `sda2-ext4` and a `517.2 ms` flush max on `dm-0`.
 * **CTest suite:** `kv_bug_tests`, `wal_replay_test`, and `wal_gc_test` all pass (`100% tests passed, 0 tests failed out of 3`).
+
+## Concurrency & P99 Discipline
+
+- **No shared-mutex hot path:** Keep per-shard or SPSC ring isolation (`alignas(64)` / cache-line padding, static/preallocated buffers, no `malloc`/`new` on the fast path).
+- **Bounded background concurrency:** Separate flush/compaction queues with explicit rate limits and backpressure so background threads can't blow up `P99`.
+- **Deterministic tests:** Add one `CTest` (`sharded_worker_gc_test`) proving concurrent producers + background flush/GC watermark safety (no race, no premature WAL deletion).
+
+## CTest Suite Results
+
+Release (`-O3 -DNDEBUG -Werror`) test suite status after adding the sharded SPSC flush/compaction worker test and making `sstable_hdd_sim_test` self-contained via `/tmp/natska_sst_0001.bin` (with `SST_SIM_PATH` override):
+
+| Test Target | Status | Notes |
+| :--- | :--- | :--- |
+| `kv_bug_tests` | Passed | Core KV invariants & regression checks |
+| `wal_replay_test` | Passed | `CRC32` framing, torn-tail truncation, monotonic replay |
+| `wal_gc_test` | Passed | Rotation & `durable_flushed_seq` watermark GC guards |
+| `sstable_hdd_sim_test` | Passed | Self-contained fallback path fixes `ENOENT` in `ctest` |
+| `sharded_worker_gc_test` | Passed | Static SPSC rings (`alignas(64)`, 124B pad, `& MASK`), backpressure, monotonic GC |

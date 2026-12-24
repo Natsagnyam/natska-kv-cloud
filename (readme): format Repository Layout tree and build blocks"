@@ -1,0 +1,77 @@
+[1mdiff --git a/README.md b/README.md[m
+[1mindex d60c4b0..7c7784f 100644[m
+[1m--- a/README.md[m
+[1m+++ b/README.md[m
+[36m@@ -74,9 +74,11 @@[m [m$$\text{Rotate} \iff W \ge L \implies \text{id} \leftarrow \text{id} + 1,\; W \l[m
+ [m
+ ## Repository Layout[m
+ [m
+[32m+[m[32m```text[m
+ natska-kv-cloud/[m
+ ├── CMakeLists.txt[m
+ ├── Dockerfile[m
+[32m+[m[32m├── HDD_sim_test.sh[m
+ ├── include/kv/engine.hpp[m
+ ├── src/[m
+ │   ├── main.cpp[m
+[36m@@ -85,11 +87,57 @@[m [mnatska-kv-cloud/[m
+ │       ├── compactor.cpp[m
+ │       ├── memtable.cpp[m
+ │       └── wal.cpp[m
+[31m-├── tests/bug_fixes_test.cpp[m
+[32m+[m[32m├── tests/[m
+[32m+[m[32m│   ├── bug_fixes_test.cpp[m
+[32m+[m[32m│   ├── wal_replay_test.cpp[m
+[32m+[m[32m│   ├── wal_gc_test.cpp[m
+[32m+[m[32m│   └── sstable_hdd_sim_test.cpp[m
+ ├── deploy/k8s/statefulset.yaml[m
+ └── .github/workflows/ci.yml[m
+[31m-Build & Test Instructions[m
+[31m-Prerequisites (Ubuntu 24.04 / Linux)[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m## Build & Test Instructions[m
+[32m+[m
+[32m+[m[32m### Prerequisites[m
+[32m+[m
+[32m+[m[32m- Ubuntu 24.04 / Linux, C++20 compiler (`g++ 13+` with `-Werror`), `cmake`, `ninja-build` (`ctest` ships with CMake).[m
+[32m+[m[32m- Optional for crash/stack forensics: `gdb`.[m
+[32m+[m
+[32m+[m[32m### 1. Release Build & Invariant Test Suite (Matches CI)[m
+[32m+[m
+[32m+[m[32m```bash[m
+[32m+[m[32mcmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release[m
+[32m+[m[32mcmake --build build -j[m
+[32m+[m[32mctest --test-dir build --output-on-failure[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m### 2. Run the Node Smoke Binary[m
+[32m+[m
+[32m+[m[32m```bash[m
+[32m+[m[32m./build/kv_node[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m### 3. Debug Build & Stack/Backtrace Verification[m
+[32m+[m
+[32m+[m[32m```bash[m
+[32m+[m[32mcmake -S . -B build-dbg -G Ninja -DCMAKE_BUILD_TYPE=Debug[m
+[32m+[m[32mcmake --build build-dbg -j[m
+[32m+[m[32mgdb -batch -ex "run" -ex "bt" ./build-dbg/kv_bug_tests[m
+[32m+[m[32mulimit -s[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m### 4. Container Build (Docker)[m
+[32m+[m
+[32m+[m[32m```bash[m
+[32m+[m[32mdocker build -t natska-kv-cloud:local .[m
+[32m+[m[32mdocker run --rm natska-kv-cloud:local[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m## Known Limitations & Next Milestones[m
+[32m+[m
+[32m+[m[32m- **Single-process static ring:** Moving `WalEngine::ring_` off the stack into static storage fixes 8 MiB stack overflows, at the cost of sharing that buffer across `WalEngine` instances in the same process. For multi-instance isolation without heap allocation, switch to `mmap` anonymous mappings.[m
+[32m+[m[32m- **Persistence & Networking:** `raft_stub.cpp` models quorum math rather than RPC transport; `deploy/k8s/statefulset.yaml` is a minimal starter manifest (add `volumeClaimTemplates`, readiness/liveness probes, and pod anti-affinity for production).[m
+[32m+[m[32m (Ubuntu 24.04 / Linux)[m
+ C++20 compiler (g++ 13+ with -Werror support), cmake, ninja-build (ctest ships with CMake)[m
+ [m
+ - Optional for crash/stack forensics: `gdb`[m

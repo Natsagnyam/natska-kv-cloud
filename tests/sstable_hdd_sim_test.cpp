@@ -26,7 +26,7 @@ int main() {
     const char* env_path = std::getenv("SST_SIM_PATH");
     const char* path = (env_path != nullptr && env_path[0] != '\0')
                            ? env_path
-                           : "/tmp/natska-sstable-sim/sst_0001.bin";
+                           : "/tmp/natska_sst_0001.bin";
 
     int flags = O_CREAT | O_RDWR | O_TRUNC;
 #ifdef O_DIRECT
