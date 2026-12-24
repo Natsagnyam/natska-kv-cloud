@@ -306,6 +306,8 @@ Release (`-O3 -DNDEBUG -Werror`) test suite status after adding the sharded SPSC
 | `sharded_worker_gc_test` | Passed | `0.00` | Static SPSC rings (`alignas(64)`, 124B pad, `& MASK`), backpressure, monotonic GC |
 | `cache_concurrency_test` | Passed | `0.03` | Step 1/4: SPSC isolation (`alignas(64)`, 124B pad, `& MASK`), `NDEBUG` safety |
 | `durability_recovery_test` | Passed | `0.18` | Step 2/4: `CRC32` replay, torn-tail truncation, WAL GC watermark (`e2a8cbd`) |
+| `cache_concurrency_test` | Passed | `0.03` | Step 1/4: SPSC isolation (`alignas(64)`, 124B pad, `& MASK`), `NDEBUG` safety |
+| `durability_recovery_test` | Passed | `0.18` | Step 2/4: `CRC32` replay, torn-tail truncation, WAL GC watermark (`e2a8cbd`) |
 ## Storage & Tail-Latency Failure Mode Matrix (5×5)
 
 Verification matrix mapping private-cloud C++ storage, concurrency, and I/O tail-latency failure modes to deterministic `CTest` targets and benchmark harnesses in `natska-kv-cloud`:
