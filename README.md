@@ -295,7 +295,7 @@ Simulated HDD behavior via a 1 GiB `ext4` loop + `dm-delay` target (`dm-0`, `sst
 
 ## Summary by Pillar
 
-$$\mathbf{T}_{\text{suite}} = \sum_{i=1}^{3} \mathbf{t}_i = 0.27 + 0.01 + 0.30 = 0.58\text{ s}, \quad \frac{N_{\text{pass}}}{N_{\text{total}}} = \frac{4 + 2 + 3}{9} = 1.0 = 100%\%$$
+$$\mathbf{T}_{\text{suite}} = \sum_{i=1}^{3} \mathbf{t}_i = 0.27 + 0.01 + 0.30 = 0.58\text{ s}, \quad \frac{N_{\text{pass}}}{N_{\text{total}}} = \frac{4 + 2 + 3}{9} = 1.0\text{ pu} = 100\%$$
 
 | Pillar ($i$) | Targets ($n_i$) | Pass Ratio ($p_i / n_i$) | $\sum t_i$ (s) | Share of Wall Time ($\sum t_i / T_{\text{suite}}$) | Verified Targets |
 | :--- | :---: | :---: | :---: | :---: | :--- |
